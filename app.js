@@ -6,7 +6,7 @@
   var N = LESSONS.length;
   var KEY = "curso-de-ingles:v2";
 
-  var st = { cur: 0, vis: { 0: true }, ans: {}, chk: {}, shw: {}, listOpen: false };
+  var st = { cur: 0, vis: { 0: true }, ans: {}, chk: {}, shw: {}, listOpen: window.matchMedia("(min-width: 960px)").matches };
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || "null");
     if (saved && typeof saved === "object") {
@@ -152,6 +152,8 @@
 
   /* ---------- Página ---------- */
   var app = document.getElementById("app");
+  var sidebar = document.getElementById("sidebar");
+  var mqDesk = window.matchMedia("(min-width: 960px)");
   var progEls = {};
 
   function counts() {
@@ -191,11 +193,17 @@
     ]);
 
     var listBody = el("div", { class: "lesson-list" }, LESSONS.map(function (l, i) {
-      return el("button", { type: "button", class: "btn " + (i === cur ? "primary" : "quiet"), text: (st.vis[i] ? "✓ " : "") + (i + 1) + ". " + l.t, onclick: function () { go(i); } });
+      var b = el("button", { type: "button", class: "btn side-item" + (i === cur ? " active" : ""), "aria-current": i === cur ? "page" : null, onclick: function () { go(i); } }, [
+        el("span", { class: "side-num", text: String(i + 1) }),
+        el("span", { class: "side-title", text: l.t }),
+        st.vis[i] ? el("span", { class: "side-seen", title: "Vista", text: "✓" }) : null
+      ]);
+      if (i === cur) b.setAttribute("data-active", "1");
+      return b;
     }));
     listBody.hidden = !st.listOpen;
-    var toggle = el("button", { type: "button", class: "btn quiet", text: st.listOpen ? "Ocultar" : "Mostrar", onclick: function () {
-      st.listOpen = !st.listOpen; listBody.hidden = !st.listOpen; toggle.textContent = st.listOpen ? "Ocultar" : "Mostrar";
+    var toggle = el("button", { type: "button", class: "btn quiet list-toggle", "aria-expanded": st.listOpen ? "true" : "false", text: st.listOpen ? "Ocultar" : "Mostrar", onclick: function () {
+      st.listOpen = !st.listOpen; listBody.hidden = !st.listOpen; toggle.textContent = st.listOpen ? "Ocultar" : "Mostrar"; toggle.setAttribute("aria-expanded", st.listOpen ? "true" : "false");
     } });
     var list = card({ heading: "Contenido del curso", pill: "Todas las lecciones", inner: true, action: toggle }, [listBody]);
 
@@ -203,7 +211,7 @@
     lesson.b.forEach(function (b) { if (b.k === "h") groups.push({ h: b.t, b: [] }); else groups[groups.length - 1].b.push(b); });
     var m = MASCOT[String(cur)];
 
-    var kids = [prog, list];
+    var kids = [];
     if (m && m.out) kids.push(el("div", { class: "mascot-row out" }, [el("div", { class: "bubble", text: m.c }), mascot(m.m)]));
     groups.forEach(function (g, gi) {
       var inner = [];
@@ -214,6 +222,14 @@
       kids.push(c);
     });
     if (SUMMARY[cur]) kids.push(el("aside", { class: "summary" }, [el("span", { class: "pill", text: "Resumen clave" }), el("div", { text: SUMMARY[cur] })]));
+    var prevList = sidebar.querySelector(".lesson-list");
+    var listScroll = prevList ? prevList.scrollTop : null;
+    sidebar.replaceChildren(prog, list);
+    if (listScroll != null) listBody.scrollTop = listScroll;
+    else {
+      var act = listBody.querySelector("[data-active]");
+      if (act) listBody.scrollTop = Math.max(0, act.offsetTop - listBody.offsetTop - 60);
+    }
     app.replaceChildren.apply(app, kids);
     updateProgress();
 
